@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Token Value Calculator - คำนวณความคุ้มค่าการแลกของรางวัล</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Prompt & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#f5f3ff',
+                            100: '#ede9fe',
+                            500: '#8b5cf6',
+                            600: '#7c3aed',
+                            700: '#6d28d9',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        /* ปรับแต่งเพิ่มเติมสำหรับ Mobile Touch และ Animation */
+        body {
+            -webkit-tap-highlight-color: transparent;
+            background-color: #f8fafc;
+        }
+        input[type="number"]::-webkit-inner-spin-button,
+        input[type="number"]::-webkit-outer-spin-button {
+            -webkit-appearance: none;
+            margin: 0;
+        }
+        .card-shadow {
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.05), 0 8px 10px -6px rgba(0, 0, 0, 0.01);
+        }
+        .pulse-anim {
+            animation: subtlePulse 2s infinite;
+        }
+        @keyframes subtlePulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.02); }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Header Section -->
+    <header class="bg-gradient-to-r from-violet-600 to-indigo-600 text-white pt-6 pb-12 px-4 rounded-b-3xl shadow-md">
+        <div class="max-w-md mx-auto">
+            <div class="flex items-center justify-between mb-2">
+                <div class="flex items-center gap-2">
+                    <div class="bg-white/20 p-2 rounded-xl backdrop-blur-sm">
+                        <i data-lucide="coins" class="w-6 h-6 text-amber-300"></i>
+                    </div>
+                    <h1 class="text-xl font-bold tracking-tight">เช็กความคุ้มค่า Token</h1>
+                </div>
+                <button onclick="toggleRateModal()" class="text-xs bg-white/15 hover:bg-white/25 active:bg-white/30 px-3 py-1.5 rounded-full flex items-center gap-1.5 transition">
+                    <i data-lucide="settings-2" class="w-3.5 h-3.5"></i>
+                    <span>เรท: <strong id="header-rate-display">20</strong> บ.</span>
+                </button>
+            </div>
+            <p class="text-indigo-100 text-sm font-light">คำนวณก่อนแลก จะได้ไม่ขาดทุน!</p>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <main class="flex-1 max-w-md w-full mx-auto px-4 -mt-8 pb-10 space-y-5">
+        
+        <!-- Calculator Card -->
+        <section class="bg-white rounded-2xl p-5 card-shadow border border-slate-100 space-y-4">
+            
+            <!-- ชื่อสินค้า (Optional) -->
+            <div>
+                <label class="block text-xs font-medium text-slate-500 mb-1">ชื่อของรางวัล (ไม่บังคับ)</label>
+                <div class="relative">
+                    <div class="absolute inset-y-0 left-0 pl-3.5 flex items-center pointer-events-none text-slate-400">
+                        <i data-lucide="gift" class="w-4 h-4"></i>
+                    </div>
+                    <input type="text" id="itemName" placeholder="เช่น คูปองส่วนลด, ตุ๊กตา, แก้วน้ำ..." 
+                        class="w-full pl-10 pr-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-violet-500 focus:bg-white transition">
+                </div>
+            </div>
+
+            <!-- Grid สำหรับกรอก Token และ มูลค่าจริง -->
+            <div class="grid grid-cols-2 gap-3">
+                <!-- จำนวน Token ที่ต้องใช้ -->
+                <div class="bg-violet-50/70 p-3 rounded-xl border border-violet-100">
+                    <label for="tokenCost" class="block text-xs font-semibold text-violet-900 mb-1 flex items-center gap-1">
+                        <i data-lucide="circle-dollar-sign" class="w-3.5 h-3.5 text-violet-600"></i>
+                        ใช้กี่ Token?
+                    </label>
+                    <input type="number" id="tokenCost" inputmode="decimal" min="0" step="any" placeholder="0"
+                        oninput="calculateValue()"
+                        class="w-full bg-white border border-violet-200 rounded-lg px-3 py-2.5 text-xl font-bold text-violet-700 focus:outline-none focus:ring-2 focus:ring-violet-500 text-center">
+                    <div class="flex justify-center gap-1 mt-2">
+                        <button type="button" onclick="adjustToken(1)" class="text-xs bg-white hover:bg-violet-100 text-violet-700 font-medium px-2 py-1 rounded border border-violet-200 active:scale-95 transition">+1</button>
+                        <button type="button" onclick="adjustToken(5)" class="text-xs bg-white hover:bg-violet-100 text-violet-700 font-medium px-2 py-1 rounded border border-violet-200 active:scale-95 transition">+5</button>
+                        <button type="button" onclick="adjustToken(10)" class="text-xs bg-white hover:bg-violet-100 text-violet-700 font-medium px-2 py-1 rounded border border-violet-200 active:scale-95 transition">+10</button>
+                    </div>
+                </div>
+
+                <!-- มูลค่าจริงของสินค้า (บาท) -->
+                <div class="bg-emerald-50/70 p-3 rounded-xl border border-emerald-100">
+                    <label for="marketPrice" class="block text-xs font-semibold text-emerald-900 mb-1 flex items-center gap-1">
+                        <i data-lucide="banknote" class="w-3.5 h-3.5 text-emerald-600"></i>
+                        มูลค่าของ (บาท)
+                    </label>
+                    <input type="number" id="marketPrice" inputmode="decimal" min="0" step="any" placeholder="0"
+                        oninput="calculateValue()"
+                        class="w-full bg-white border border-emerald-200 rounded-lg px-3 py-2.5 text-xl font-bold text-emerald-700 focus:outline-none focus:ring-2 focus:ring-emerald-500 text-center">
+                    <div class="flex justify-center gap-1 mt-2">
+                        <button type="button" onclick="adjustPrice(10)" class="text-xs bg-white hover:bg-emerald-100 text-emerald-700 font-medium px-2 py-1 rounded border border-emerald-200 active:scale-95 transition">+10</button>
+                        <button type="button" onclick="adjustPrice(50)" class="text-xs bg-white hover:bg-emerald-100 text-emerald-700 font-medium px-2 py-1 rounded border border-emerald-200 active:scale-95 transition">+50</button>
+                        <button type="button" onclick="adjustPrice(100)" class="text-xs bg-white hover:bg-emerald-100 text-emerald-700 font-medium px-2 py-1 rounded border border-emerald-200 active:scale-95 transition">+100</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Result Display Box -->
+            <div id="resultBox" class="rounded-xl p-4 bg-slate-50 border border-slate-200 transition-all duration-300">
+                <!-- Default Empty State -->
+                <div id="emptyState" class="text-center py-4 text-slate-400">
+                    <i data-lucide="calculator" class="w-8 h-8 mx-auto mb-1.5 opacity-50"></i>
+                    <p class="text-sm">กรอกจำนวน Token และราคาของเพื่อคำนวณ</p>
+                </div>
+
+                <!-- Active Result State (Hidden initially) -->
+                <div id="activeResult" class="hidden space-y-3">
+                    <!-- Badge สถานะความคุ้มค่า -->
+                    <div class="flex items-center justify-between">
+                        <span id="statusBadge" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold">
+                            <!-- Injected by JS -->
+                        </span>
+                        <span id="diffBadge" class="text-sm font-bold">
+                            <!-- Injected by JS -->
+                        </span>
+                    </div>
+
+                    <!-- รายละเอียดการเปรียบเทียบ -->
+                    <div class="bg-white/80 rounded-lg p-3 space-y-1.5 text-sm border border-black/5">
+                        <div class="flex justify-between text-slate-600">
+                            <span>มูลค่า Token ที่จ่ายไป (<span id="resTokenCount">0</span> เหรียญ):</span>
+                            <span class="font-semibold text-slate-800"><span id="resTokenBaht">0</span> บาท</span>
+                        </div>
+                        <div class="flex justify-between text-slate-600">
+                            <span>มูลค่าของรางวัลที่ได้จริง:</span>
+                            <span class="font-semibold text-slate-800"><span id="resItemBaht">0</span> บาท</span>
+                        </div>
+                        <div class="border-t border-slate-100 pt-1.5 flex justify-between text-xs text-slate-500">
+                            <span>คิดเป็นมูลค่าเฉลี่ย:</span>
+                            <span id="resPerToken" class="font-medium text-slate-700">0 บาท / 1 Token</span>
+                        </div>
+                    </div>
+
+                    <!-- คำแนะนำสั้นๆ -->
+                    <p id="adviceText" class="text-xs leading-relaxed font-medium"></p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-2 pt-1">
+                <button type="button" onclick="resetForm()" class="px-4 py-3 rounded-xl border border-slate-200 text-slate-600 font-medium text-sm hover:bg-slate-50 active:bg-slate-100 transition flex items-center justify-center gap-1.5">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                    ล้างค่า
+                </button>
+                <button type="button" id="saveBtn" onclick="saveToHistory()" disabled class="flex-1 py-3 px-4 rounded-xl bg-violet-600 disabled:bg-slate-200 disabled:text-slate-400 text-white font-semibold text-sm hover:bg-violet-700 active:scale-[0.99] transition flex items-center justify-center gap-1.5 shadow-sm">
+                    <i data-lucide="bookmark-plus" class="w-4 h-4"></i>
+                    บันทึกไว้เปรียบเทียบ
+                </button>
+            </div>
+        </section>
+
+        <!-- Comparison / History List -->
+        <section id="historySection" class="hidden space-y-3">
+            <div class="flex items-center justify-between px-1">
+                <h2 class="text-sm font-bold text-slate-700 flex items-center gap-1.5">
+                    <i data-lucide="list-checks" class="w-4 h-4 text-violet-600"></i>
+                    รายการที่บันทึกไว้ (<span id="historyCount">0</span>)
+                </h2>
+                <button onclick="clearHistory()" class="text-xs text-rose-500 hover:text-rose-600 font-medium">
+                    ลบทั้งหมด
+                </button>
+            </div>
+            
+            <div id="historyList" class="space-y-2.5">
+                <!-- History items will be injected here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Rate Settings Modal -->
+    <div id="rateModal" class="fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-50 hidden flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-xs w-full p-5 shadow-xl space-y-4 transform transition-all">
+            <div class="flex items-center justify-between">
+                <h3 class="font-bold text-slate-800 flex items-center gap-2">
+                    <i data-lucide="sliders" class="w-4 h-4 text-violet-600"></i>
+                    ตั้งค่ามูลค่า Token
+                </h3>
+                <button onclick="toggleRateModal()" class="text-slate-400 hover:text-slate-600 p-1">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+            <div>
+                <label class="block text-xs text-slate-500 mb-1.5">1 Token มีมูลค่ากี่บาท?</label>
+                <div class="relative">
+                    <input type="number" id="rateInput" inputmode="decimal" value="20" min="1"
+                        class="w-full px-4 py-2.5 border border-slate-300 rounded-xl text-lg font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-violet-500">
+                    <span class="absolute right-4 top-3 text-sm text-slate-400 font-medium">บาท</span>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="saveRate()" class="w-full py-2.5 bg-violet-600 hover:bg-violet-700 text-white font-semibold rounded-xl text-sm transition">
+                    บันทึกการตั้งค่า
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 bg-slate-800 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg opacity-0 pointer-events-none transition-opacity duration-300 flex items-center gap-2 z-50">
+        <i data-lucide="check-circle-2" class="w-4 h-4 text-emerald-400"></i>
+        <span id="toastMsg">บันทึกสำเร็จ</span>
+    </div>
+
+    <script>
+        // --- State Management ---
+        let tokenRate = 20; // ค่าเริ่มต้น 1 Token = 20 บาท
+        let savedItems = [];
+        let currentCalc = null;
+
+        // --- Initialization ---
+        document.addEventListener('DOMContentLoaded', () => {
+            lucide.createIcons();
+            loadFromStorage();
+            
+            // ตัวอย่างข้อมูลเริ่มต้นหากยังไม่เคยบันทึก เพื่อให้เห็นภาพรวม (สามารถลบออกได้)
+            if (savedItems.length === 0) {
+                savedItems = [
+                    {
+                        id: 1,
+                        name: 'ตัวอย่าง: ของมูลค่า 30 บาท (ใช้ 2 Token)',
+                        tokens: 2,
+                        marketPrice: 30,
+                        tokenValueTotal: 40,
+                        diff: -10,
+                        perToken: 15,
+                        status: 'loss'
+                    }
+                ];
+                renderHistory();
+            }
+        });
+
+        // --- Core Calculation Logic ---
+        function calculateValue() {
+            const tokenInput = document.getElementById('tokenCost').value;
+            const priceInput = document.getElementById('marketPrice').value;
+            const itemName = document.getElementById('itemName').value.trim();
+
+            const tokens = parseFloat(tokenInput);
+            const marketPrice = parseFloat(priceInput);
+
+            const emptyState = document.getElementById('emptyState');
+            const activeResult = document.getElementById('activeResult');
+            const resultBox = document.getElementById('resultBox');
+            const saveBtn = document.getElementById('saveBtn');
+
+            // ตรวจสอบว่ากรอกข้อมูลครบและมากกว่า 0 หรือไม่
+            if (isNaN(tokens) || isNaN(marketPrice) || tokens <= 0 || marketPrice < 0) {
+                emptyState.classList.remove('hidden');
+                activeResult.classList.add('hidden');
+                resultBox.className = 'rounded-xl p-4 bg-slate-50 border border-slate-200 transition-all duration-300';
+                saveBtn.disabled = true;
+                currentCalc = null;
+                return;
+            }
+
+            // แสดงกล่องผลลัพธ์
+            emptyState.classList.add('hidden');
+            activeResult.classList.remove('hidden');
+            saveBtn.disabled = false;
+
+            // คำนวณตัวเลข
+            const tokenValueTotal = tokens * tokenRate; // มูลค่า Token ที่จ่ายไป (บาท)
+            const diff = marketPrice - tokenValueTotal; // ส่วนต่าง (+ คือกำไร/คุ้ม, - คือขาดทุน)
+            const perToken = marketPrice / tokens; // มูลค่าของที่ได้ต่อ 1 Token
+
+            let status = 'even'; // 'worth', 'even', 'loss'
+            if (diff > 0) status = 'worth';
+            else if (diff < 0) status = 'loss';
+
+            // เก็บค่าปัจจุบันเผื่อกดบันทึก
+            currentCalc = {
+                id: Date.now(),
+                name: itemName || `ของรางวัล (${tokens} Token)`,
+                tokens,
+                marketPrice,
+                tokenValueTotal,
+                diff,
+                perToken,
+                status
+            };
+
+            // อัปเดต UI ตามสถานะความคุ้มค่า
+            updateResultUI(currentCalc);
+        }
+
+        function updateResultUI(data) {
+            const resultBox = document.getElementById('resultBox');
+            const statusBadge = document.getElementById('statusBadge');
+            const diffBadge = document.getElementById('diffBadge');
+            const adviceText = document.getElementById('adviceText');
+
+            document.getElementById('resTokenCount').textContent = formatNumber(data.tokens);
+            document.getElementById('resTokenBaht').textContent = formatNumber(data.tokenValueTotal);
+            document.getElementById('resItemBaht').textContent = formatNumber(data.marketPrice);
+            document.getElementById('resPerToken').textContent = `${formatNumber(data.perToken)} บาท / 1 Token`;
+
+            if (data.status === 'worth') {
+                // คุ้มค่า (กำไร)
+                resultBox.className = 'rounded-xl p-4 bg-emerald-50 border-2 border-emerald-400 transition-all duration-300';
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold bg-emerald-500 text-white shadow-xs';
+                statusBadge.innerHTML = `<i data-lucide="thumbs-up" class="w-4 h-4"></i> คุ้มค่า น่าแลก!`;
+                
+                diffBadge.className = 'text-sm font-bold text-emerald-700';
+                diffBadge.textContent = `กำไร +${formatNumber(data.diff)} บาท`;
+                
+                adviceText.className = 'text-xs leading-relaxed font-medium text-emerald-800';
+                adviceText.textContent = `✨ ยอดเยี่ยม! ของชิ้นนี้มูลค่าสูงกว่า Token ที่จ่ายไป ${formatNumber(data.diff)} บาท (ได้มูลค่าเฉลี่ยเหรียญละ ${formatNumber(data.perToken)} บ.)`;
+
+            } else if (data.status === 'loss') {
+                // ไม่คุ้มค่า (ขาดทุน)
+                resultBox.className = 'rounded-xl p-4 bg-rose-50 border-2 border-rose-400 transition-all duration-300';
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold bg-rose-500 text-white shadow-xs';
+                statusBadge.innerHTML = `<i data-lucide="alert-triangle" class="w-4 h-4"></i> ไม่คุ้ม (ขาดทุน)`;
+                
+                diffBadge.className = 'text-sm font-bold text-rose-700';
+                diffBadge.textContent = `ขาดทุน ${formatNumber(Math.abs(data.diff))} บาท`;
+                
+                adviceText.className = 'text-xs leading-relaxed font-medium text-rose-800';
+                adviceText.textContent = `⚠️ ไม่แนะนำ! คุณจ่าย Token มูลค่า ${formatNumber(data.tokenValueTotal)} บ. แต่ได้ของราคาแค่ ${formatNumber(data.marketPrice)} บ. (เท่ากับ 1 Token เหลือค่าแค่ ${formatNumber(data.perToken)} บ.)`;
+
+            } else {
+                // เท่าทุน
+                resultBox.className = 'rounded-xl p-4 bg-amber-50 border-2 border-amber-400 transition-all duration-300';
+                statusBadge.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-sm font-bold bg-amber-500 text-white shadow-xs';
+                statusBadge.innerHTML = `<i data-lucide="scale" class="w-4 h-4"></i> เท่าทุนพอดี`;
+                
+                diffBadge.className = 'text-sm font-bold text-amber-700';
+                diffBadge.textContent = `ส่วนต่าง 0 บาท`;
+                
+                adviceText.className = 'text-xs leading-relaxed font-medium text-amber-800';
+                adviceText.textContent = `⚖️ มูลค่าของรางวัลเท่ากับมูลค่า Token ที่จ่ายไปพอดี ถ้าอยากได้ของชิ้นนี้อยู่แล้วก็แลกได้เลย!`;
+            }
+
+            lucide.createIcons();
+        }
+
+        // --- Quick Adjust Helpers ---
+        function adjustToken(amount) {
+            const input = document.getElementById('tokenCost');
+            const current = parseFloat(input.value) || 0;
+            input.value = current + amount;
+            calculateValue();
+        }
+
+        function adjustPrice(amount) {
+            const input = document.getElementById('marketPrice');
+            const current = parseFloat(input.value) || 0;
+            input.value = current + amount;
+            calculateValue();
+        }
+
+        function resetForm() {
+            document.getElementById('itemName').value = '';
+            document.getElementById('tokenCost').value = '';
+            document.getElementById('marketPrice').value = '';
+            calculateValue();
+        }
+
+        // --- History & Comparison Functions ---
+        function saveToHistory() {
+            if (!currentCalc) return;
+            
+            // เพิ่มไว้บนสุดของรายการ
+            savedItems.unshift({...currentCalc, id: Date.now()});
+            saveToStorage();
+            renderHistory();
+            showToast('บันทึกรายการเรียบร้อยแล้ว');
+            
+            // ล้างฟอร์มเพื่อเตรียมคำนวณชิ้นถัดไป
+            resetForm();
+        }
+
+        function deleteHistoryItem(id) {
+            savedItems = savedItems.filter(item => item.id !== id);
+            saveToStorage();
+            renderHistory();
+        }
+
+        function clearHistory() {
+            savedItems = [];
+            saveToStorage();
+            renderHistory();
+            showToast('ลบรายการทั้งหมดแล้ว');
+        }
+
+        function renderHistory() {
+            const section = document.getElementById('historySection');
+            const list = document.getElementById('historyList');
+            const countSpan = document.getElementById('historyCount');
+
+            if (savedItems.length === 0) {
+                section.classList.add('hidden');
+                return;
+            }
+
+            section.classList.remove('hidden');
+            countSpan.textContent = savedItems.length;
+            list.innerHTML = '';
+
+            // เรียงลำดับจากคุ้มค่าที่สุดไปน้อยที่สุด (Optional: หรือเรียงตามเวลาที่บันทึก)
+            // ในที่นี้แสดงตามลำดับที่บันทึก แต่มีป้ายบอกความคุ้มค่าชัดเจน
+            savedItems.forEach(item => {
+                let badgeHtml = '';
+                let borderClass = 'border-slate-200';
+
+                if (item.status === 'worth') {
+                    badgeHtml = `<span class="text-xs font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200">คุ้ม +${formatNumber(item.diff)} บ.</span>`;
+                    borderClass = 'border-l-4 border-l-emerald-500 border-slate-200';
+                } else if (item.status === 'loss') {
+                    badgeHtml = `<span class="text-xs font-bold text-rose-600 bg-rose-50 px-2 py-0.5 rounded-md border border-rose-200">ขาดทุน ${formatNumber(Math.abs(item.diff))} บ.</span>`;
+                    borderClass = 'border-l-4 border-l-rose-500 border-slate-200';
+                } else {
+                    badgeHtml = `<span class="text-xs font-bold text-amber-600 bg-amber-50 px-2 py-0.5 rounded-md border border-amber-200">เท่าทุน</span>`;
+                    borderClass = 'border-l-4 border-l-amber-400 border-slate-200';
+                }
+
+                const card = document.createElement('div');
+                card.className = `bg-white p-3.5 rounded-xl border ${borderClass} shadow-xs flex items-center justify-between gap-3`;
+                card.innerHTML = `
+                    <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-2 mb-1">
+                            <h4 class="font-semibold text-sm text-slate-800 truncate">${escapeHtml(item.name)}</h4>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-slate-500">
+                            <span class="font-medium text-violet-700 bg-violet-50 px-1.5 py-0.5 rounded">${formatNumber(item.tokens)} Token (${formatNumber(item.tokenValueTotal)} บ.)</span>
+                            <span>→</span>
+                            <span class="font-medium text-slate-700">มูลค่าของ ${formatNumber(item.marketPrice)} บ.</span>
+                        </div>
+                    </div>
+                    <div class="flex flex-col items-end gap-2 shrink-0">
+                        ${badgeHtml}
+                        <button onclick="deleteHistoryItem(${item.id})" class="text-slate-300 hover:text-rose-500 p-1 transition" title="ลบรายการนี้">
+                            <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        </button>
+                    </div>
+                `;
+                list.appendChild(card);
+            });
+
+            lucide.createIcons();
+        }
+
+        // --- Settings Modal ---
+        function toggleRateModal() {
+            const modal = document.getElementById('rateModal');
+            const rateInput = document.getElementById('rateInput');
+            rateInput.value = tokenRate;
+            modal.classList.toggle('hidden');
+        }
+
+        function saveRate() {
+            const newRate = parseFloat(document.getElementById('rateInput').value);
+            if (!isNaN(newRate) && newRate > 0) {
+                tokenRate = newRate;
+                document.getElementById('header-rate-display').textContent = formatNumber(tokenRate);
+                
+                // คำนวณรายการที่บันทึกไว้ใหม่ตามเรทล่าสุด
+                savedItems = savedItems.map(item => {
+                    const tokenValueTotal = item.tokens * tokenRate;
+                    const diff = item.marketPrice - tokenValueTotal;
+                    let status = 'even';
+                    if (diff > 0) status = 'worth';
+                    else if (diff < 0) status = 'loss';
+                    return { ...item, tokenValueTotal, diff, status };
+                });
+
+                saveToStorage();
+                renderHistory();
+                calculateValue();
+                toggleRateModal();
+                showToast(`อัปเดตเรทเป็น 1 Token = ${formatNumber(tokenRate)} บาท`);
+            }
+        }
+
+        // --- Storage & Utilities ---
+        function saveToStorage() {
+            try {
+                localStorage.setItem('tokenCalc_rate', tokenRate);
+                localStorage.setItem('tokenCalc_items', JSON.stringify(savedItems));
+            } catch (e) {
+                console.error('Storage error:', e);
+            }
+        }
+
+        function loadFromStorage() {
+            try {
+                const savedRate = localStorage.getItem('tokenCalc_rate');
+                const items = localStorage.getItem('tokenCalc_items');
+                if (savedRate) {
+                    tokenRate = parseFloat(savedRate);
+                    document.getElementById('header-rate-display').textContent = formatNumber(tokenRate);
+                }
+                if (items) {
+                    savedItems = JSON.parse(items);
+                    renderHistory();
+                }
+            } catch (e) {
+                console.error('Load storage error:', e);
+            }
+        }
+
+        function formatNumber(num) {
+            return Number.isInteger(num) ? num.toLocaleString('th-TH') : num.toLocaleString('th-TH', { maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toastMsg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => {
+                toast.classList.add('opacity-0');
+            }, 2500);
+        }
+    </script>
+</body>
+</html>
